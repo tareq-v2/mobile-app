@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  SafeAreaView, Alert, TextInput, ScrollView
+  SafeAreaView, Alert, TextInput, ScrollView, Image
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { getTasks, deleteTask } from '../storage/taskStorage';
@@ -74,15 +74,33 @@ export default function HomeScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+        <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>My Tasks</Text>
-          {user && <Text style={styles.welcome}>👋 Hello, {user.name}</Text>}
+            <Text style={styles.headerTitle}>My Tasks</Text>
+            {user && <Text style={styles.welcome}>👋 Hello, {user.name}</Text>}
         </View>
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
-      </View>
+        <View style={styles.headerActions}>
+            {/* Profile Button */}
+            <TouchableOpacity
+            style={styles.profileBtn}
+            onPress={() => navigation.navigate('Profile')}
+            >
+            {user?.profileImage ? (
+                <Image source={{ uri: user.profileImage }} style={styles.profileThumb} />
+            ) : (
+                <View style={styles.profileInitials}>
+                <Text style={styles.profileInitialsText}>
+                    {user?.name ? user.name[0].toUpperCase() : '?'}
+                </Text>
+                </View>
+            )}
+            </TouchableOpacity>
+            {/* Logout Button */}
+            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <Text style={styles.logoutText}>Logout</Text>
+            </TouchableOpacity>
+        </View>
+        </View>
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>

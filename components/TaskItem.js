@@ -24,22 +24,27 @@ export default function TaskItem({ task, onEdit, onDelete }) {
 
   const confirmDelete = () => {
     Alert.alert(
-      'Delete Task',
-      `Are you sure you want to delete "${task.title}"?`,
+      '🗑️ Delete Task',
+      `Are you sure you want to delete "${task.title}"? This cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => onDelete(task.id) },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await onDelete(task.id);
+            // ✅ Success message after delete
+            Alert.alert('🗑️ Deleted!', `"${task.title}" has been removed.`);
+          },
+        },
       ]
     );
   };
 
   return (
     <View style={styles.card}>
-      {/* Priority color strip on left */}
       <View style={[styles.strip, { backgroundColor: priority.color }]} />
-
       <View style={styles.body}>
-        {/* Top row: title + priority badge */}
         <View style={styles.topRow}>
           <Text style={styles.title} numberOfLines={1}>{task.title}</Text>
           <View style={[styles.priorityBadge, { backgroundColor: priority.bg }]}>
@@ -50,12 +55,10 @@ export default function TaskItem({ task, onEdit, onDelete }) {
           </View>
         </View>
 
-        {/* Description */}
         {task.description ? (
           <Text style={styles.desc} numberOfLines={2}>{task.description}</Text>
         ) : null}
 
-        {/* Meta row: category + due date */}
         <View style={styles.metaRow}>
           {task.category ? (
             <View style={styles.categoryBadge}>
@@ -71,7 +74,6 @@ export default function TaskItem({ task, onEdit, onDelete }) {
           ) : null}
         </View>
 
-        {/* Action buttons */}
         <View style={styles.actions}>
           <TouchableOpacity style={styles.editBtn} onPress={() => onEdit(task)}>
             <Text style={styles.btnText}>✏️ Edit</Text>
@@ -105,25 +107,21 @@ const styles = StyleSheet.create({
   desc: { fontSize: 13, color: '#666', marginBottom: 8, lineHeight: 18 },
   metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 10 },
   categoryBadge: {
-    backgroundColor: '#f0f4ff', paddingHorizontal: 8,
-    paddingVertical: 3, borderRadius: 20,
+    backgroundColor: '#f0f4ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20,
   },
   categoryText: { fontSize: 11, color: '#4361ee', fontWeight: '600' },
   dateBadge: {
-    backgroundColor: '#f0fff4', paddingHorizontal: 8,
-    paddingVertical: 3, borderRadius: 20,
+    backgroundColor: '#f0fff4', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20,
   },
   overdueBadge: { backgroundColor: '#fff0f0' },
   dateText: { fontSize: 11, color: '#2a9d8f', fontWeight: '600' },
   overdueText: { color: '#e63946' },
   actions: { flexDirection: 'row', gap: 8 },
   editBtn: {
-    backgroundColor: '#4361ee', borderRadius: 6,
-    paddingHorizontal: 14, paddingVertical: 6,
+    backgroundColor: '#4361ee', borderRadius: 6, paddingHorizontal: 14, paddingVertical: 6,
   },
   deleteBtn: {
-    backgroundColor: '#e63946', borderRadius: 6,
-    paddingHorizontal: 14, paddingVertical: 6,
+    backgroundColor: '#e63946', borderRadius: 6, paddingHorizontal: 14, paddingVertical: 6,
   },
   btnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
 });

@@ -9,6 +9,7 @@ import RegisterScreen from './screens/RegisterScreen';
 import HomeScreen from './screens/HomeScreen';
 import AddTaskScreen from './screens/AddTaskScreen';
 import EditTaskScreen from './screens/EditTaskScreen';
+import ProfileScreen from './screens/ProfileScreen';
 
 const Stack = createStackNavigator();
 
@@ -16,7 +17,6 @@ export default function App() {
   const [initialRoute, setInitialRoute] = useState(null);
 
   useEffect(() => {
-    // Check if user is already logged in
     checkAuth();
   }, []);
 
@@ -25,7 +25,6 @@ export default function App() {
     setInitialRoute(user ? 'Home' : 'Login');
   };
 
-  // Show loading spinner while checking auth
   if (!initialRoute) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f4ff' }}>
@@ -47,8 +46,9 @@ export default function App() {
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="AddTask" component={AddTaskScreen} options={{ title: 'Add Task' }} />
-        <Stack.Screen name="EditTask" component={EditTaskScreen} options={{ title: 'Edit Task' }} />
+        <Stack.Screen name="AddTask" component={AddTaskScreen} options={{ title: '➕ Add Task' }} />
+        <Stack.Screen name="EditTask" component={EditTaskScreen} options={{ title: '✏️ Edit Task' }} />
+        <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: '👤 My Profile' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

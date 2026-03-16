@@ -8,16 +8,6 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { addTask } from '../storage/taskStorage';
 import { getCategories } from '../storage/categoryStorage';
 import PriorityPicker from '../components/PriorityPicker';
-import * as Notifications from 'expo-notifications';
-
-// Configure notifications
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
 
 export default function AddTaskScreen({ navigation }) {
   const [title, setTitle] = useState('');
@@ -32,7 +22,6 @@ export default function AddTaskScreen({ navigation }) {
 
   useEffect(() => {
     loadCategories();
-    requestNotificationPermission();
   }, []);
 
   const loadCategories = async () => {
@@ -40,46 +29,39 @@ export default function AddTaskScreen({ navigation }) {
     setCategories(cats);
   };
 
-  const requestNotificationPermission = async () => {
-    const { status } = await Notifications.requestPermissionsAsync();
-    if (status !== 'granted') {
-      console.log('Notification permission not granted');
-    }
-  };
-
-  const scheduleNotification = async (taskTitle, dueDateISO) => {
-    if (!dueDateISO) return;
-    const triggerDate = new Date(dueDateISO);
-    triggerDate.setHours(9, 0, 0, 0); // notify at 9am on due date
-    if (triggerDate <= new Date()) return; // skip if date is in the past
-
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: '⏰ Task Due Today!',
-        body: taskTitle,
-        sound: true,
-      },
-      trigger: triggerDate,
-    });
-  };
-
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert('Validation', 'Task title is required.');
+      Alert.alert('Validation Error', 'Task title is required.');
       return;
     }
+
     setLoading(true);
-    const task = {
-      title: title.trim(),
-      description: description.trim(),
-      priority,
-      dueDate: dueDate ? dueDate.toISOString() : null,
-      category,
-    };
-    await addTask(task);
-    await scheduleNotification(title.trim(), task.dueDate);
-    setLoading(false);
-    navigation.goBack();
+    try {
+      await addTask({
+        title: title.trim(),
+        description: description.trim(),
+        priority,
+        dueDate: dueDate ? dueDate.toISOString() : null,
+        category,
+      });
+
+      setLoading(false);
+
+      // ✅ Success popup then navigate
+      Alert.alert(
+        '✅ Task Created!',
+        `"${title.trim()}" has been added successfully.`,
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('Home'),
+          },
+        ]
+      );
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', 'Failed to save task. Please try again.');
+    }
   };
 
   const onDateChange = (event, selectedDate) => {
@@ -94,9 +76,8 @@ export default function AddTaskScreen({ navigation }) {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.inner}>
-          <Text style={styles.heading}>New Task</Text>
+          <Text style={styles.heading}>➕ New Task</Text>
 
-          {/* Title */}
           <Text style={styles.label}>Title *</Text>
           <TextInput
             style={styles.input}
@@ -106,7 +87,6 @@ export default function AddTaskScreen({ navigation }) {
             maxLength={100}
           />
 
-          {/* Description */}
           <Text style={styles.label}>Description</Text>
           <TextInput
             style={[styles.input, styles.textArea]}
@@ -118,11 +98,9 @@ export default function AddTaskScreen({ navigation }) {
             textAlignVertical="top"
           />
 
-          {/* Priority */}
           <Text style={styles.label}>Priority</Text>
           <PriorityPicker selected={priority} onSelect={setPriority} />
 
-          {/* Category */}
           <Text style={styles.label}>Category</Text>
           <TouchableOpacity
             style={styles.selector}
@@ -132,7 +110,6 @@ export default function AddTaskScreen({ navigation }) {
             <Text style={styles.arrow}>▼</Text>
           </TouchableOpacity>
 
-          {/* Due Date */}
           <Text style={styles.label}>Due Date</Text>
           <View style={styles.dateRow}>
             <TouchableOpacity
@@ -140,7 +117,9 @@ export default function AddTaskScreen({ navigation }) {
               onPress={() => setShowDatePicker(true)}
             >
               <Text style={styles.dateBtnText}>
-                {dueDate ? `📅  ${dueDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}` : '📅  Select due date'}
+                {dueDate
+                  ? `📅  ${dueDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`
+                  : '📅  Select due date'}
               </Text>
             </TouchableOpacity>
             {dueDate && (
@@ -160,15 +139,20 @@ export default function AddTaskScreen({ navigation }) {
             />
           )}
 
-          {/* Save / Cancel */}
           <TouchableOpacity
             style={[styles.saveBtn, loading && { opacity: 0.7 }]}
             onPress={handleSave}
             disabled={loading}
           >
-            <Text style={styles.saveBtnText}>{loading ? 'Saving...' : 'Save Task'}</Text>
+            <Text style={styles.saveBtnText}>
+              {loading ? 'Saving...' : '💾  Save Task'}
+            </Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()}>
+
+          <TouchableOpacity
+            style={styles.cancelBtn}
+            onPress={() => navigation.goBack()}
+          >
             <Text style={styles.cancelBtnText}>Cancel</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -193,7 +177,10 @@ export default function AddTaskScreen({ navigation }) {
                 </TouchableOpacity>
               )}
             />
-            <TouchableOpacity style={styles.modalClose} onPress={() => setShowCategoryModal(false)}>
+            <TouchableOpacity
+              style={styles.modalClose}
+              onPress={() => setShowCategoryModal(false)}
+            >
               <Text style={styles.modalCloseText}>Close</Text>
             </TouchableOpacity>
           </View>
@@ -239,8 +226,7 @@ const styles = StyleSheet.create({
   cancelBtn: { padding: 16, alignItems: 'center' },
   cancelBtnText: { color: '#888', fontSize: 15 },
   modalOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end',
   },
   modalBox: {
     backgroundColor: '#fff', borderTopLeftRadius: 20,
@@ -248,8 +234,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: { fontSize: 18, fontWeight: '800', color: '#1a1a2e', marginBottom: 16 },
   catItem: {
-    padding: 14, borderRadius: 10, marginBottom: 8,
-    backgroundColor: '#f0f4ff',
+    padding: 14, borderRadius: 10, marginBottom: 8, backgroundColor: '#f0f4ff',
   },
   catItemActive: { backgroundColor: '#4361ee' },
   catItemText: { fontSize: 15, fontWeight: '600', color: '#1a1a2e' },

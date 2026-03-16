@@ -17,6 +17,13 @@
           "color": "#4361EE",
           "sounds": []
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Task Manager to access your photos for profile picture.",
+          "cameraPermission": "Allow Task Manager to use the camera for profile picture."
+        }
       ]
     ],
     "android": {

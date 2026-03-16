@@ -32,19 +32,36 @@ export default function EditTaskScreen({ navigation, route }) {
 
   const handleUpdate = async () => {
     if (!title.trim()) {
-      Alert.alert('Validation', 'Task title is required.');
+      Alert.alert('Validation Error', 'Task title is required.');
       return;
     }
     setLoading(true);
-    await updateTask(task.id, {
-      title: title.trim(),
-      description: description.trim(),
-      priority,
-      dueDate: dueDate ? dueDate.toISOString() : null,
-      category,
-    });
-    setLoading(false);
-    navigation.goBack();
+    try {
+      await updateTask(task.id, {
+        title: title.trim(),
+        description: description.trim(),
+        priority,
+        dueDate: dueDate ? dueDate.toISOString() : null,
+        category,
+      });
+
+      setLoading(false);
+
+      // ✅ Success popup then navigate
+      Alert.alert(
+        '✅ Task Updated!',
+        `"${title.trim()}" has been updated successfully.`,
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('Home'),
+          },
+        ]
+      );
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', 'Failed to update task. Please try again.');
+    }
   };
 
   const onDateChange = (event, selectedDate) => {
@@ -59,7 +76,7 @@ export default function EditTaskScreen({ navigation, route }) {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.inner}>
-          <Text style={styles.heading}>Edit Task</Text>
+          <Text style={styles.heading}>✏️ Edit Task</Text>
 
           <Text style={styles.label}>Title *</Text>
           <TextInput
@@ -124,9 +141,15 @@ export default function EditTaskScreen({ navigation, route }) {
             onPress={handleUpdate}
             disabled={loading}
           >
-            <Text style={styles.saveBtnText}>{loading ? 'Updating...' : 'Update Task'}</Text>
+            <Text style={styles.saveBtnText}>
+              {loading ? 'Updating...' : '💾  Update Task'}
+            </Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()}>
+
+          <TouchableOpacity
+            style={styles.cancelBtn}
+            onPress={() => navigation.goBack()}
+          >
             <Text style={styles.cancelBtnText}>Cancel</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -150,7 +173,10 @@ export default function EditTaskScreen({ navigation, route }) {
                 </TouchableOpacity>
               )}
             />
-            <TouchableOpacity style={styles.modalClose} onPress={() => setShowCategoryModal(false)}>
+            <TouchableOpacity
+              style={styles.modalClose}
+              onPress={() => setShowCategoryModal(false)}
+            >
               <Text style={styles.modalCloseText}>Close</Text>
             </TouchableOpacity>
           </View>
@@ -203,9 +229,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20, padding: 20, maxHeight: '60%',
   },
   modalTitle: { fontSize: 18, fontWeight: '800', color: '#1a1a2e', marginBottom: 16 },
-  catItem: {
-    padding: 14, borderRadius: 10, marginBottom: 8, backgroundColor: '#f0f4ff',
-  },
+  catItem: { padding: 14, borderRadius: 10, marginBottom: 8, backgroundColor: '#f0f4ff' },
   catItemActive: { backgroundColor: '#4361ee' },
   catItemText: { fontSize: 15, fontWeight: '600', color: '#1a1a2e' },
   modalClose: {

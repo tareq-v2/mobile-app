@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Change this to your PC's IP when testing on phone
 // Change to your production domain when live
-export const BASE_URL = 'http://192.168.0.240:8000/api';
+export const BASE_URL = 'http://127.0.0.1:8000/api';
 
 const api = axios.create({
   baseURL: BASE_URL,

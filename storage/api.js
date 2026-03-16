@@ -1,27 +1,33 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Change this to your PC's IP when testing on phone
-// Change to your production domain when live
-export const BASE_URL = 'http://127.0.0.1:8000/api';
+export const BASE_URL = 'http://192.168.0.240:8000/api';
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
-  headers: { 'Content-Type': 'application/json' },
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept':       'application/json',
+  },
 });
 
-// Auto-attach JWT token to every request
 api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem('@token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  try {
+    const token = await AsyncStorage.getItem('@token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch (e) {
+    console.error('Token read error:', e);
+  }
   return config;
 });
 
-// Handle 401 globally
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    console.error('API Error:', error.response?.status, error.response?.data);
     if (error.response?.status === 401) {
       await AsyncStorage.removeItem('@token');
       await AsyncStorage.removeItem('@user');

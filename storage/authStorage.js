@@ -1,62 +1,77 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const USERS_KEY      = '@users';
-const LOGGED_IN_KEY  = '@loggedInUser';
+import api from './api';
 
 // REGISTER
 export const registerUser = async (name, email, password) => {
   try {
-    const json  = await AsyncStorage.getItem(USERS_KEY);
-    const users = json ? JSON.parse(json) : [];
+    const res = await api.post('/register', {
+      name,
+      email,
+      password,
+    });
 
-    const exists = users.find((u) => u.email === email.toLowerCase());
-    if (exists) {
-      return { success: false, message: 'Email already registered.' };
+    if (res.data.success) {
+      await AsyncStorage.setItem('@token', res.data.token);
+      await AsyncStorage.setItem('@user',  JSON.stringify(res.data.user));
+      return { success: true, user: res.data.user };
     }
 
-    const newUser = {
-      id:           Date.now().toString(),
-      name,
-      email:        email.toLowerCase(),
-      password,
-      profileImage: null,
-      createdAt:    new Date().toISOString(),
-    };
-
-    await AsyncStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
-    return { success: true, user: newUser };
-  } catch (e) {
-    console.error('registerUser error:', e);
     return { success: false, message: 'Registration failed.' };
+
+  } catch (e) {
+    console.error('registerUser error:', e.response?.data);
+
+    // Extract Laravel validation error messages
+    if (e.response?.data?.errors) {
+      const firstError = Object.values(e.response.data.errors)[0];
+      return {
+        success: false,
+        message: Array.isArray(firstError) ? firstError[0] : firstError,
+      };
+    }
+
+    if (e.response?.data?.message) {
+      return { success: false, message: e.response.data.message };
+    }
+
+    return {
+      success: false,
+      message: 'Cannot connect to server. Check your internet or API URL.',
+    };
   }
 };
 
 // LOGIN
 export const loginUser = async (email, password) => {
   try {
-    const json  = await AsyncStorage.getItem(USERS_KEY);
-    const users = json ? JSON.parse(json) : [];
+    const res = await api.post('/login', { email, password });
 
-    const user = users.find(
-      (u) => u.email === email.toLowerCase() && u.password === password
-    );
-
-    if (!user) {
-      return { success: false, message: 'Invalid email or password.' };
+    if (res.data.success) {
+      await AsyncStorage.setItem('@token', res.data.token);
+      await AsyncStorage.setItem('@user',  JSON.stringify(res.data.user));
+      return { success: true, user: res.data.user };
     }
 
-    await AsyncStorage.setItem(LOGGED_IN_KEY, JSON.stringify(user));
-    return { success: true, user };
-  } catch (e) {
-    console.error('loginUser error:', e);
     return { success: false, message: 'Login failed.' };
+
+  } catch (e) {
+    console.error('loginUser error:', e.response?.data);
+
+    if (e.response?.data?.message) {
+      return { success: false, message: e.response.data.message };
+    }
+
+    return {
+      success: false,
+      message: 'Cannot connect to server. Check your internet or API URL.',
+    };
   }
 };
 
 // GET LOGGED IN USER
 export const getLoggedInUser = async () => {
   try {
-    const json = await AsyncStorage.getItem(LOGGED_IN_KEY);
+    const json = await AsyncStorage.getItem('@user');
     return json ? JSON.parse(json) : null;
   } catch (e) {
     return null;
@@ -66,30 +81,28 @@ export const getLoggedInUser = async () => {
 // UPDATE PROFILE
 export const updateUserProfile = async (id, updatedData) => {
   try {
-    const json  = await AsyncStorage.getItem(USERS_KEY);
-    const users = json ? JSON.parse(json) : [];
+    const res = await api.put('/profile', updatedData);
 
-    const updated = users.map((u) =>
-      u.id === id ? { ...u, ...updatedData } : u
-    );
-
-    await AsyncStorage.setItem(USERS_KEY, JSON.stringify(updated));
-
-    // Update session
-    const current = await getLoggedInUser();
-    if (current && current.id === id) {
-      const updatedUser = { ...current, ...updatedData };
-      await AsyncStorage.setItem(LOGGED_IN_KEY, JSON.stringify(updatedUser));
+    if (res.data.success) {
+      await AsyncStorage.setItem('@user', JSON.stringify(res.data.user));
+      return { success: true, user: res.data.user };
     }
 
-    return { success: true };
+    return { success: false, message: 'Update failed.' };
+
   } catch (e) {
-    console.error('updateUserProfile error:', e);
+    console.error('updateUserProfile error:', e.response?.data);
     return { success: false, message: 'Profile update failed.' };
   }
 };
 
 // LOGOUT
 export const logoutUser = async () => {
-  await AsyncStorage.removeItem(LOGGED_IN_KEY);
+  try {
+    await api.post('/logout');
+  } catch (e) {
+    console.log('Logout API error (ignored):', e.message);
+  }
+  await AsyncStorage.removeItem('@token');
+  await AsyncStorage.removeItem('@user');
 };

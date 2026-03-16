@@ -1,53 +1,64 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import api from './api';
 
-const TASKS_KEY = '@tasks';
-
-export const getTasks = async () => {
+export const getTasks = async (filters = {}) => {
   try {
-    const json = await AsyncStorage.getItem(TASKS_KEY);
-    return json ? JSON.parse(json) : [];
+    const res = await api.get('/tasks', { params: filters });
+    return res.data.tasks || [];
   } catch (e) {
+    console.error('getTasks error:', e);
     return [];
   }
 };
 
 export const addTask = async (task) => {
   try {
-    const tasks = await getTasks();
-    const newTask = {
-      id: Date.now().toString(),
-      title: task.title,
+    const res = await api.post('/tasks', {
+      title:       task.title,
       description: task.description || '',
-      priority: task.priority || 'medium',   // NEW: high | medium | low
-      dueDate: task.dueDate || null,          // NEW: ISO date string or null
-      category: task.category || 'General',  // NEW: category label
-      createdAt: new Date().toISOString(),
-    };
-    await AsyncStorage.setItem(TASKS_KEY, JSON.stringify([...tasks, newTask]));
-    return newTask;
+      priority:    task.priority || 'medium',
+      category:    task.category || 'General',
+      due_date:    task.dueDate || null,
+    });
+    return res.data.task;
   } catch (e) {
-    console.error('Failed to add task', e);
+    console.error('addTask error:', e);
+    throw e;
   }
 };
 
-export const updateTask = async (id, updatedData) => {
+export const updateTask = async (id, data) => {
   try {
-    const tasks = await getTasks();
-    const updated = tasks.map((t) =>
-      t.id === id ? { ...t, ...updatedData } : t
-    );
-    await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(updated));
+    const res = await api.put(`/tasks/${id}`, {
+      title:       data.title,
+      description: data.description,
+      priority:    data.priority,
+      category:    data.category,
+      due_date:    data.dueDate || null,
+      completed:   data.completed,
+    });
+    return res.data.task;
   } catch (e) {
-    console.error('Failed to update task', e);
+    console.error('updateTask error:', e);
+    throw e;
   }
 };
 
 export const deleteTask = async (id) => {
   try {
-    const tasks = await getTasks();
-    const filtered = tasks.filter((t) => t.id !== id);
-    await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(filtered));
+    await api.delete(`/tasks/${id}`);
+    return true;
   } catch (e) {
-    console.error('Failed to delete task', e);
+    console.error('deleteTask error:', e);
+    throw e;
+  }
+};
+
+export const getTaskStats = async () => {
+  try {
+    const res = await api.get('/tasks/stats');
+    return res.data.stats;
+  } catch (e) {
+    console.error('getTaskStats error:', e);
+    return null;
   }
 };
